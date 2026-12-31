@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import datetime, timezone
 import json
 import os
@@ -5,11 +6,12 @@ import urllib.request
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 app = FastAPI(
     title="Compastian AI Analytics Service",
-    description="Marketplace BI, demand forecasting, product recommendations, and anomaly detection.",
-    version="1.0.0",
+    description="Marketplace BI, demand forecasting, personalized guest/customer recommendations, and anomaly detection.",
+    version="0.2.0",
 )
 
 app.add_middleware(
@@ -146,4 +148,124 @@ def ai_summary():
             "Layanan kustom Website & Bot Telegram menyumbang nilai transaksi tertinggi per konversi.",
             "Disarankan mengaktifkan integrasi ClickHouse & RabbitMQ saat trafik event harian melewati 10 ribu/hari.",
         ],
+    }
+
+
+# ==================== PERSONALIZED GUEST / CUSTOMER AI RECOMMENDER ====================
+GUEST_PROFILES: dict[str, dict] = {}
+
+
+class TrackEvent(BaseModel):
+    sessionId: str = "guest"
+    eventType: str = "view"  # view | search | chat | store_filter
+    category: str | None = None
+    storeId: str | None = None
+    query: str | None = None
+    productSlug: str | None = None
+
+
+def fetch_live_stores() -> list[dict]:
+    try:
+        with urllib.request.urlopen(f"{CATALOG_API_URL.rstrip('/')}/api/v1/stores", timeout=2.0) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+            return payload.get("data", []) if isinstance(payload, dict) else []
+    except Exception:
+        return []
+
+
+@app.post("/api/v1/ai/track")
+def track_guest_event(evt: TrackEvent):
+    prof = GUEST_PROFILES.setdefault(
+        evt.sessionId,
+        {"categories": Counter(), "stores": Counter(), "keywords": Counter(), "viewed": []},
+    )
+    weight = {"chat": 4, "view": 2, "search": 3, "store_filter": 2}.get(evt.eventType, 1)
+    if evt.category:
+        prof["categories"][evt.category] += weight
+    if evt.storeId and evt.storeId != "all":
+        prof["stores"][evt.storeId] += weight
+    if evt.query:
+        for tok in evt.query.lower().split():
+            if len(tok) >= 2:
+                prof["keywords"][tok] += weight
+    if evt.productSlug:
+        prof["viewed"] = ([evt.productSlug] + [s for s in prof["viewed"] if s != evt.productSlug])[:20]
+
+    return {
+        "status": "tracked",
+        "sessionId": evt.sessionId,
+        "topCategories": [k for k, _ in prof["categories"].most_common(3)],
+        "topKeywords": [k for k, _ in prof["keywords"].most_common(5)],
+    }
+
+
+@app.get("/api/v1/ai/recommendations")
+def personalized_recommendations(sessionId: str = "guest", limit: int = 6):
+    products = fetch_live_products()
+    stores_count = len(fetch_live_stores())
+    prof = GUEST_PROFILES.get(sessionId)
+
+    scored: list[tuple[float, dict, str]] = []
+    for p in products:
+        score = float(p.get("rating", 4.5)) * 10.0
+        reasons: list[str] = []
+        if p.get("isOfficial"):
+            score += 4.0
+        if p.get("featured"):
+            score += 3.0
+
+        if prof:
+            cat_w = prof["categories"].get(p.get("category", ""), 0)
+            if cat_w:
+                score += min(25.0, cat_w * 4.5)
+                reasons.append(f"Sesuai minat kategori {p.get('category')}")
+            st_w = prof["stores"].get(p.get("storeId", ""), 0)
+            if st_w:
+                score += min(12.0, st_w * 3.0)
+                reasons.append(f"Dari toko favorit Anda ({p.get('storeName', '')})")
+            hay = f"{p.get('name', '')} {p.get('summary', '')}".lower()
+            kw_hits = [k for k, _ in prof["keywords"].most_common(6) if k in hay]
+            if kw_hits:
+                score += min(22.0, len(kw_hits) * 8.0)
+                reasons.append(f"Cocok dengan pencarian '{kw_hits[0]}'")
+            if p.get("slug") in prof["viewed"][:2]:
+                score -= 10.0  # promote fresh discovery
+
+        reason = reasons[0] if reasons else ("Produk unggulan rating tinggi" if not p.get("isOfficial") else "Rekomendasi resmi Compastian Official")
+        scored.append((round(min(99.5, score), 1), p, reason))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+
+    # Diversity across stores so user sees rich marketplace options
+    chosen = []
+    store_seen: dict[str, int] = {}
+    for sc, p, reason in scored:
+        sid = p.get("storeId", "store-official")
+        if store_seen.get(sid, 0) >= 2:
+            continue
+        store_seen[sid] = store_seen.get(sid, 0) + 1
+        chosen.append({
+            "slug": p.get("slug"),
+            "name": p.get("name"),
+            "category": p.get("category"),
+            "price": p.get("price", 0),
+            "isFree": p.get("isFree", False),
+            "rating": p.get("rating", 4.8),
+            "image": p.get("image"),
+            "storeId": sid,
+            "storeName": p.get("storeName", "Compastian Official"),
+            "isOfficial": bool(p.get("isOfficial")),
+            "score": sc,
+            "reason": reason,
+        })
+        if len(chosen) >= max(1, min(12, limit)):
+            break
+
+    return {
+        "model": "compastian-guest-recommender-v2",
+        "sessionId": sessionId,
+        "personalized": bool(prof and (prof["categories"] or prof["keywords"])),
+        "totalStores": stores_count or 10,
+        "totalProducts": len(products),
+        "data": chosen,
     }

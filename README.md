@@ -64,7 +64,9 @@ sequenceDiagram
 | `automation/` | `8403` | PostgreSQL / Redis | Workflow & task automation |
 | `analytics/` | `8404` | ClickHouse (`analytics_wh`) | Live BI & Marketplace AI Analytics API |
 
-### Live Analytics Endpoints (`analytics/` — Port `8404`)
+### Live Analytics & AI Recommender Endpoints (`analytics/` — Port `8404`)
+- `POST /api/v1/ai/track` — tracks guest/customer behavior (`view`, `search`, `chat`, `store_filter`)
+- `GET /api/v1/ai/recommendations?sessionId=...` — personalized multi-store product recommendations
 - `GET /api/v1/analytics/overview`
 - `GET /api/v1/analytics/sales-trend`
 - `GET /api/v1/analytics/recommendations`
