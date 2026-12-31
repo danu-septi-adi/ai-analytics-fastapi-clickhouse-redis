@@ -1,17 +1,22 @@
 from collections import Counter
 from datetime import datetime, timezone
+import ipaddress
 import json
 import os
+import secrets
 import urllib.request
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
+
+from .console_ui import CONSOLE_HTML
 
 app = FastAPI(
     title="Compastian AI Analytics Service",
     description="Marketplace BI, demand forecasting, personalized guest/customer recommendations, and anomaly detection.",
-    version="0.2.0",
+    version="0.2.1",
 )
 
 app.add_middleware(
@@ -269,3 +274,105 @@ def personalized_recommendations(sessionId: str = "guest", limit: int = 6):
         "totalProducts": len(products),
         "data": chosen,
     }
+
+
+# ==================== BUILT-IN WEB CONSOLE UI + SECURITY GATEWAY ====================
+
+IP_ALLOWLIST: list[dict] = [
+    {"cidr": "127.0.0.1/32", "label": "Localhost IPv4"},
+    {"cidr": "::1/128", "label": "Localhost IPv6"},
+    {"cidr": "172.16.0.0/12", "label": "Docker Mesh"},
+]
+
+API_KEYS: list[dict] = [
+    {
+        "id": "key-marketfront-default",
+        "name": "Marketfront Guest Recommender",
+        "scope": "write:track",
+        "masked": "cg_ai_****9f2a",
+        "createdAt": datetime.now(timezone.utc).isoformat(),
+    },
+    {
+        "id": "key-dashboard-default",
+        "name": "Command Dashboard Telemetry",
+        "scope": "read:analytics",
+        "masked": "cg_ai_****4b1e",
+        "createdAt": datetime.now(timezone.utc).isoformat(),
+    },
+]
+
+VALID_SCOPES = {"read:analytics", "write:track", "admin:security"}
+
+
+class IpRuleIn(BaseModel):
+    cidr: str
+    label: str = "Allowed Rule"
+
+
+class ApiKeyIn(BaseModel):
+    name: str
+    scope: str = "read:analytics"
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def console_ui():
+    return CONSOLE_HTML
+
+
+@app.get("/api/v1/security/config")
+def security_config():
+    return {
+        "ipAllowlist": IP_ALLOWLIST,
+        "apiKeys": API_KEYS,
+    }
+
+
+@app.post("/api/v1/security/ip-allowlist")
+def add_ip_rule(payload: IpRuleIn):
+    raw = payload.cidr.strip()
+    try:
+        net = ipaddress.ip_network(raw, strict=False)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Format IP/CIDR tidak valid (contoh: 192.168.1.0/24)")
+    cidr_norm = str(net)
+    if any(i["cidr"] == cidr_norm for i in IP_ALLOWLIST):
+        raise HTTPException(status_code=409, detail="IP/CIDR sudah ada di allowlist")
+    rule = {"cidr": cidr_norm, "label": payload.label.strip()[:60] or "Allowed Rule"}
+    IP_ALLOWLIST.append(rule)
+    return {"status": "added", "data": rule}
+
+
+@app.delete("/api/v1/security/ip-allowlist/{cidr:path}")
+def remove_ip_rule(cidr: str):
+    idx = next((i for i, r in enumerate(IP_ALLOWLIST) if r["cidr"] == cidr), -1)
+    if idx == -1:
+        raise HTTPException(status_code=404, detail="IP/CIDR tidak ditemukan")
+    removed = IP_ALLOWLIST.pop(idx)
+    return {"status": "removed", "data": removed}
+
+
+@app.post("/api/v1/security/api-keys")
+def create_api_key(payload: ApiKeyIn):
+    name = payload.name.replace("<", "").replace(">", "").strip()[:60]
+    if not name:
+        raise HTTPException(status_code=400, detail="Nama API key wajib diisi")
+    scope = payload.scope if payload.scope in VALID_SCOPES else "read:analytics"
+    token = f"cg_ai_{secrets.token_hex(12)}"
+    rec = {
+        "id": f"key-{secrets.token_hex(4)}",
+        "name": name,
+        "scope": scope,
+        "masked": f"cg_ai_****{token[-4:]}",
+        "createdAt": datetime.now(timezone.utc).isoformat(),
+    }
+    API_KEYS.append(rec)
+    return {"status": "created", "plainKey": token, "data": rec}
+
+
+@app.delete("/api/v1/security/api-keys/{key_id}")
+def revoke_api_key(key_id: str):
+    idx = next((i for i, k in enumerate(API_KEYS) if k["id"] == key_id), -1)
+    if idx == -1:
+        raise HTTPException(status_code=404, detail="API Key tidak ditemukan")
+    removed = API_KEYS.pop(idx)
+    return {"status": "revoked", "data": removed}

@@ -6,7 +6,25 @@
 ![Docker](https://img.shields.io/badge/Docker-Multi--Container-2496ED?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-Intelligence & Analytics microservice suite for the **Compastian Group** ecosystem — powering live KPIs, trend forecasting, product recommendations, anomaly detection, and workflow automation for the React Command Dashboard (`admin-dashboard-react-ts`).
+Intelligence & Analytics microservice suite for the **Compastian Group** ecosystem — now including a **built-in Obsidian Glass Web Console UI (`/`), Swagger UI (`/docs`), ReDoc (`/redoc`), IP Allowlist Manager, and API Key Generator** alongside live KPIs, trend forecasting, and personalized guest recommendations.
+
+---
+
+## Screenshots (Built-in API Console UI • `http://127.0.0.1:8404/`)
+
+| Desktop (`1440×900`) | Laptop (`1024×768`) |
+| :---: | :---: |
+| ![Desktop](./docs/screenshots/desktop.jpg) | ![Laptop](./docs/screenshots/laptop.jpg) |
+| **Tablet (`768×1024`)** | **Mobile (`390×844` • `0px` Overflow)** |
+| ![Tablet](./docs/screenshots/tablet.jpg) | ![Mobile](./docs/screenshots/mobile.jpg) |
+
+---
+
+## Security Console & API Documentation (`v0.2.1`)
+- **Web Console UI (`GET /`):** Separated Status Indicator Bar, live KPI cards (`storage`, `total products`, `IP allowlist`, `active API keys`), and endpoint registry table.
+- **Interactive Docs:** **Swagger UI** (`/docs`), **ReDoc** (`/redoc`), and **OpenAPI JSON** (`/openapi.json`).
+- **IP Allowlist Manager:** `GET /api/v1/security/config`, `POST /api/v1/security/ip-allowlist` (strict CIDR validation), `DELETE /api/v1/security/ip-allowlist/{cidr}`.
+- **API Key Generator & Scopes:** `POST /api/v1/security/api-keys` (`read:analytics`, `write:track`, `admin:security`), masked display (`cg_ai_****xxxx`), and `DELETE /api/v1/security/api-keys/{key_id}`.
 
 ---
 
