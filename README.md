@@ -75,22 +75,44 @@ sequenceDiagram
 
 ---
 
-## Quick Start (Docker)
+## Setup Tutorial
+
+### Option A — With Docker (Recommended)
+
+**Prerequisites:** Docker Desktop / Docker Engine + Compose v2.
 
 ```bash
-# Ensure shared network exists (once)
+# 1. Clone repo
+git clone https://github.com/danu-septi-adi/ai-analytics-fastapi-clickhouse-redis.git
+cd ai-analytics-fastapi-clickhouse-redis
+
+# 2. Create shared ecosystem network (once)
 docker network create compastian_mesh
 
-# Build and start all 4 FastAPI services
+# 3. Build and start all 4 FastAPI services (8401–8404)
 docker compose up -d --build
 ```
 
-## Local Development
+### Option B — Without Docker (Local Python)
+
+**Prerequisites:** Python `3.11+`.
 
 ```powershell
-cd analytics
+# 1. Clone repo
+git clone https://github.com/danu-septi-adi/ai-analytics-fastapi-clickhouse-redis.git
+cd ai-analytics-fastapi-clickhouse-redis/analytics
+
+# 2. Create virtualenv & install dependencies
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 3. Run Analytics API (port 8404)
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8404
 ```
+
+*(Repeat inside `ai/` `:8401`, `ml/` `:8402`, or `automation/` `:8403`.)*
+
+- **Interactive Swagger Docs:** `http://127.0.0.1:8404/docs`
 
 ## License
 
