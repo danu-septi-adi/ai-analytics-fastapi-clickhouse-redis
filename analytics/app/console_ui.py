@@ -8,7 +8,15 @@ CONSOLE_HTML = """<!doctype html>
   <meta name="geo.region" content="ID-JI" />
   <meta name="geo.placename" content="Surabaya" />
   <meta name="theme-color" content="#07090D" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307090D'/%3E%3Cpath d='M44 20H24a8 8 0 0 0-8 8v8a8 8 0 0 0 8 8h20v-8H28v-8h16v-8z' fill='%23FF6A1A'/%3E%3C/svg%3E" />
+  <link rel="icon" href="/brand/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/brand/favicon-512.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Compastian AI Analytics — API Console &amp; Security Gateway" />
+  <meta property="og:description" content="Swagger Docs, IP Allowlist, API Key Manager &amp; AI Analytics Console untuk ekosistem Compastian Group." />
+  <meta property="og:image" content="/brand/og-image.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="/brand/og-image.jpg" />
   <style>
     :root { --bg:#07090d; --ink:#f3f4f6; --muted:#9ca3af; --pri:#ff6a1a; --sec:#ffb020; --ok:#10b981; --warn:#f59e0b; --err:#fb7185; }
     * { box-sizing:border-box; }
@@ -24,8 +32,8 @@ CONSOLE_HTML = """<!doctype html>
     .dot { width:7px; height:7px; border-radius:50%; background:var(--ok); }
     .dot.warn { background:var(--warn); }
     .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px; border-radius:999px; margin-bottom:24px; flex-wrap:wrap; }
-    .brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:#fff; font-weight:800; letter-spacing:.05em; font-size:14.5px; }
-    .logo { width:32px; height:32px; border-radius:9px; background:linear-gradient(135deg,#ff7a2f,#e8590c); display:grid; place-items:center; font-weight:900; font-size:14px; }
+    .brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:#fff; font-weight:800; letter-spacing:.05em; font-size:14.5px; flex-shrink:0; white-space:nowrap; }
+    .brand img { height:32px; width:auto; display:block; }
     nav { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
     nav a { color:#cbd5e1; text-decoration:none; font-size:13px; font-weight:500; white-space:nowrap; }
     nav a:hover { color:var(--pri); }
@@ -70,7 +78,7 @@ CONSOLE_HTML = """<!doctype html>
 
     <header class="glass topbar">
       <a class="brand" href="/">
-        <span class="logo">CG</span>
+        <img src="/brand/logo-cg-dark-bg.png" alt="Compastian Group" />
         <span>COMPASTIAN <span style="font-weight:400;color:#9ca3af">AI ANALYTICS</span></span>
       </a>
       <nav>

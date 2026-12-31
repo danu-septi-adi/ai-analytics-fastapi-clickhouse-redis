@@ -9,6 +9,7 @@ import urllib.request
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .console_ui import CONSOLE_HTML
@@ -16,8 +17,12 @@ from .console_ui import CONSOLE_HTML
 app = FastAPI(
     title="Compastian AI Analytics Service",
     description="Marketplace BI, demand forecasting, personalized guest/customer recommendations, and anomaly detection.",
-    version="0.2.1",
+    version="0.2.2",
 )
+
+_BRAND_DIR = os.path.join(os.path.dirname(__file__), "static", "brand")
+if os.path.isdir(_BRAND_DIR):
+    app.mount("/brand", StaticFiles(directory=_BRAND_DIR), name="brand")
 
 app.add_middleware(
     CORSMiddleware,
