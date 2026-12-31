@@ -34,9 +34,12 @@ CONSOLE_HTML = """<!doctype html>
     .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px; border-radius:999px; margin-bottom:24px; flex-wrap:wrap; }
     .brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:#fff; font-weight:800; letter-spacing:.05em; font-size:14.5px; flex-shrink:0; white-space:nowrap; }
     .brand img { height:32px; width:auto; display:block; }
-    nav { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    nav { display:flex; align-items:center; gap:12px; flex-wrap:nowrap; }
     nav a { color:#cbd5e1; text-decoration:none; font-size:13px; font-weight:500; white-space:nowrap; }
     nav a:hover { color:var(--pri); }
+    .burger { display:none; align-items:center; justify-content:center; width:38px; height:38px; border-radius:999px;
+      background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.16); color:#fff; cursor:pointer; font-size:17px; flex-shrink:0; }
+    .topbar.open nav { display:flex; flex-direction:column; align-items:stretch; width:100%; padding-top:12px; margin-top:8px; border-top:1px solid rgba(255,255,255,.1); }
     .btn { background:linear-gradient(180deg,#ff7a2f,#e8590c); color:#fff; border:1px solid rgba(255,196,130,.4);
       border-radius:999px; padding:7px 14px; font-size:12.5px; font-weight:600; text-decoration:none; cursor:pointer; white-space:nowrap; }
     .btn-ghost { background:rgba(255,255,255,.06); color:#f8fafc; border:1px solid rgba(255,255,255,.16);
@@ -63,7 +66,7 @@ CONSOLE_HTML = """<!doctype html>
     .post { background:rgba(255,106,26,.2); color:#fdba74; }
     .del { background:rgba(244,63,94,.18); color:#fda4af; }
     .notice { margin:10px 0; padding:9px 12px; border-radius:10px; border:1px solid rgba(255,176,32,.35); background:rgba(255,106,26,.1); color:#fde68a; font-size:12px; display:none; }
-    @media (max-width:920px){ .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));} .grid-2{grid-template-columns:1fr;} }
+    @media (max-width:920px){ .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));} .grid-2{grid-template-columns:1fr;} nav{display:none;} .burger{display:inline-flex;} }
     @media (max-width:540px){ .kpi-grid{grid-template-columns:1fr;} .topbar{border-radius:18px;} }
     * { scrollbar-width:thin; scrollbar-color:rgba(255,106,26,.55) #07090d; }
   </style>
@@ -81,6 +84,7 @@ CONSOLE_HTML = """<!doctype html>
         <img src="/brand/logo-cg-dark-bg.png" alt="Compastian Group" />
         <span>COMPASTIAN <span style="font-weight:400;color:#9ca3af">AI ANALYTICS</span></span>
       </a>
+      <button type="button" class="burger" aria-label="Buka menu" aria-expanded="false" onclick="const h=this.closest('.topbar');const o=h.classList.toggle('open');this.setAttribute('aria-expanded',o);this.textContent=o?'✕':'☰';">☰</button>
       <nav>
         <a href="/">Console</a>
         <a href="/docs">Swagger UI ↗</a>
