@@ -26,6 +26,33 @@ flowchart LR
     Auto["FastAPI Automation<br/>(:8403)"] --> MQ
 ```
 
+### System Data Handling Workflow
+
+```mermaid
+sequenceDiagram
+    participant Biz as Commerce / Catalog Services
+    participant MQ as RabbitMQ Broker
+    participant Rust as Rust Event Processor (:8601)
+    participant CH as ClickHouse (analytics_wh)
+    participant Nest as NestJS Catalog (:8201)
+    participant FA as FastAPI Analytics (:8404)
+    participant Dash as React Dashboard (:5173)
+
+    Biz->>MQ: Publish Domain Events (Order, Lead, View)
+    MQ->>Rust: Consume Events (Async + Backpressure)
+    Rust->>CH: Batch Insert Event Metrics
+
+    Dash->>FA: GET /api/v1/analytics/{overview,sales-trend,recommendations,anomalies,ai-summary}
+    FA->>Nest: Fetch Live Catalog Snapshot (:8201/api/v1/products)
+    alt Live Dependencies Reachable
+        Nest-->>FA: Current Product & Service Items
+        CH-->>FA: Aggregated Time-Series & KPIs
+    else Fallback Mode
+        FA-->>FA: Return Structured analytics-snapshot Data
+    end
+    FA-->>Dash: 200 OK JSON (CORS Enabled) with Source Metadata
+```
+
 ---
 
 ## Services
