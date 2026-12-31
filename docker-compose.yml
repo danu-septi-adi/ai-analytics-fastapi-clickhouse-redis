@@ -1,0 +1,36 @@
+services:
+  fastapi-ai:
+    build: { context: ., args: { SERVICE_DIR: ai } }
+    container_name: compastian-fastapi-ai
+    ports: ["8401:8000"]
+    environment: { REDIS_URL: "redis://redis:6379", CLICKHOUSE_URL: "http://clickhouse:8123", RABBITMQ_URL: "amqp://compastian:compastian_dev_rmq@rabbitmq:5672" }
+    networks: [compastian_mesh]
+    restart: unless-stopped
+
+  fastapi-ml:
+    build: { context: ., args: { SERVICE_DIR: ml } }
+    container_name: compastian-fastapi-ml
+    ports: ["8402:8000"]
+    environment: { REDIS_URL: "redis://redis:6379", CLICKHOUSE_URL: "http://clickhouse:8123" }
+    networks: [compastian_mesh]
+    restart: unless-stopped
+
+  fastapi-automation:
+    build: { context: ., args: { SERVICE_DIR: automation } }
+    container_name: compastian-fastapi-automation
+    ports: ["8403:8000"]
+    environment: { REDIS_URL: "redis://redis:6379", DATABASE_URL: "postgresql://compastian:compastian_dev_pg@postgres:5432/automation_db", RABBITMQ_URL: "amqp://compastian:compastian_dev_rmq@rabbitmq:5672" }
+    networks: [compastian_mesh]
+    restart: unless-stopped
+
+  fastapi-analytics:
+    build: { context: ., args: { SERVICE_DIR: analytics } }
+    container_name: compastian-fastapi-analytics
+    ports: ["8404:8000"]
+    environment: { CLICKHOUSE_URL: "http://clickhouse:8123", CLICKHOUSE_DB: analytics_wh }
+    networks: [compastian_mesh]
+    restart: unless-stopped
+
+networks:
+  compastian_mesh:
+    external: true
