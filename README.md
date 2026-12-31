@@ -1,5 +1,7 @@
 # Compastian Group — AI, ML, Automation & Analytics Suite (FastAPI)
 
+**[English](./README.md) · [Bahasa Indonesia](./README.id.md)**
+
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.12-009688?logo=fastapi&logoColor=white)
 ![ClickHouse](https://img.shields.io/badge/ClickHouse-OLAP-FFCC01?logo=clickhouse&logoColor=black)
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
