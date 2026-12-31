@@ -10,6 +10,24 @@ Intelligence & Analytics microservice suite for the **Compastian Group** ecosyst
 
 ---
 
+## Business Process & AI Analytics Pipeline
+
+```mermaid
+flowchart LR
+    Events(["Marketplace & Order Events"]) --> MQ[["RabbitMQ"]]
+    MQ --> Rust["Rust Tokio<br/>Event Processor (:8601)"]
+    Rust --> CH[("ClickHouse OLAP<br/>(analytics_wh)")]
+    Nest["NestJS Catalog API<br/>(:8201)"] --> FA["FastAPI Analytics<br/>(:8404)"]
+    CH --> FA
+    CH --> ML["FastAPI ML Service<br/>(:8402)"]
+    AI["FastAPI AI Inference<br/>(:8401)"] --> Dash["React Command Dashboard<br/>(:5173)"]
+    ML --> Dash
+    FA --> Dash
+    Auto["FastAPI Automation<br/>(:8403)"] --> MQ
+```
+
+---
+
 ## Services
 
 | Service | Port | Store | Responsibility |
